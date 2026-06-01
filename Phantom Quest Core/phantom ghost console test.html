@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quest Assistant Simulation Sandbox</title>
+    <style>
+        body {
+            background-color: #111214;
+            color: #dbdee1;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 24px;
+        }
+        .sandbox-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #2b2d31;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 20px;
+        }
+        h1 {
+            color: #f2f3f5;
+            font-size: 20px;
+            margin-top: 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 10px;
+        }
+        p {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #b5bac1;
+        }
+        .instructions {
+            background-color: #1e1f22;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #5865f2;
+        }
+        .instructions ol {
+            margin: 5px 0 0 20px;
+            padding: 0;
+        }
+        .instructions li {
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        .log-panel {
+            background-color: #1e1f22;
+            border: 1px solid #111214;
+            border-radius: 6px;
+            padding: 12px;
+            height: 250px;
+            overflow-y: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            color: #23a55a;
+        }
+        .log-entry {
+            margin-bottom: 4px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            padding-bottom: 2px;
+        }
+        .log-timestamp {
+            color: #949ba4;
+            margin-right: 8px;
+        }
+        .log-type-api { color: #5865f2; }
+        .log-type-flux { color: #e4b33c; }
+    </style>
+</head>
+<body>
+
+<div class="sandbox-container">
+    <h1>Quest Assistant Simulation Sandbox</h1>
+    <p>This local testing platform provides a mocked environment mimicking internal application memory states, API gateways, and Webpack object store registries.</p>
+    
+    <div class="instructions">
+        <strong>Execution Instructions:</strong>
+        <ol>
+            <li>Open the browser Developer Tools console (Press F12 or Right-Click -> Inspect -> Console).</li>
+            <li>Paste your complete Quest Assistant script into the command line line input and press Enter.</li>
+            <li>The script will initialize, mount its drag-and-drop interface layer, discover the simulated quest listed below, handle auto-enrollment, and verify telemetry processing.</li>
+        </ol>
+    </div>
+
+    <h3>Mock Server Telemetry Activity Logs</h3>
+    <div id="sandbox-logs" class="log-panel">
+        <div class="log-entry"><span class="log-timestamp">[00:00:00]</span> Sandbox storage structures ready. Waiting for script initialization...</div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        'use strict';
+
+        // Interface helper to write simulation actions directly onto the web view
+        const logContainer = document.getElementById('sandbox-logs');
+        window.appendTestLog = function(message, classification = 'info') {
+            const time = new Date().toLocaleTimeString();
+            const logRow = document.createElement('div');
+            logRow.className = 'log-entry';
+            
+            let classStyle = '';
+            if (classification === 'api') classStyle = 'class="log-type-api"';
+            if (classification === 'flux') classStyle = 'class="log-type-flux"';
+            
+            logRow.innerHTML = `<span class="log-timestamp">[${time}]</span> <span ${classStyle}>${message}</span>`;
+            logContainer.appendChild(logRow);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        };
+
+        // Enforce application native check flags
+        window.DiscordNative = {
+            isApp: true,
+            window: { setDevToolsEnabled: function() {} }
+        };
+
+        // System state listener arrays
+        window.__fluxListeners = {};
+
+        // Mock instance storage profiles mimicking standard payload structures
+        const mockQuestState = {
+            id: "7849105829104812",
+            config: {
+                expiresAt: new Date(Date.now() + 86400000 * 5).toISOString(),
+                configVersion: 2,
+                application: {
+                    id: "125324707173834782",
+                    name: "Where Winds Meet"
+                },
+                messages: {
+                    questName: "Where Winds Meet Campaign"
+                },
+                taskConfigV2: {
+                    tasks: {
+                        "PLAY_ON_DESKTOP": {
+                            target: 120
+                        }
+                    }
+                }
+            },
+            userStatus: {
+                completedAt: null,
+                enrolledAt: null,
+                progress: {
+                    "PLAY_ON_DESKTOP": {
+                        value: 0
+                    }
+                }
+            }
+        };
+
+        // Setup individual module export objects matching core filters (.find routines)
+        const mockModules = {
+            streamingModule: {
+                exports: {
+                    A: {
+                        __proto__: {
+                            getStreamerActiveStreamMetadata: function() {
+                                return null;
+                            }
+                        }
+                    }
+                }
+            },
+            gamesModule: {
+                exports: {
+                    Ay: {
+                        getRunningGames: function() { return []; },
+                        getGameForPID: function() { return null; }
+                    }
+                }
+            },
+            questsModule: {
+                exports: {
+                    A: {
+                        __proto__: { getQuest: function(id) { return mockQuestState; } },
+                        quests: new Map([ [mockQuestState.id, mockQuestState] ])
+                    }
+                }
+            },
+            channelModule: {
+                exports: {
+                    A: {
+                        __proto__: { getAllThreadsForParent: function() { return []; } },
+                        getSortedPrivateChannels: function() { return [{ id: "983049184910" }]; }
+                    }
+                }
+            },
+            guildModule: {
+                exports: {
+                    Ay: {
+                        getSFWDefaultChannel: function() {},
+                        getAllGuilds: function() {
+                            return {
+                                "mock-guild-id": {
+                                    VOCAL: [{ channel: { id: "10293849501" } }]
+                                }
+                            };
+                        }
+                    }
+                }
+            },
+            dispatcherModule: {
+                exports: {
+                    h: {
+                        __proto__: { flushWaitQueue: function() {} },
+                        dispatch: function(payload) {
+                            window.appendTestLog(`Flux Action Dispatched: ${payload.type}`, 'flux');
+                            if (payload.type === "RUNNING_GAMES_CHANGE" && payload.added.length > 0) {
+                                window.appendTestLog(`Game simulation detected: ${payload.added[0].exeName} (PID: ${payload.added[0].pid})`, 'info');
+                            }
+                        },
+                        subscribe: function(event, callback) {
+                            window.appendTestLog(`Store Subscription Attached: ${event}`, 'info');
+                            if (!window.__fluxListeners[event]) window.__fluxListeners[event] = [];
+                            window.__fluxListeners[event].push(callback);
+                        },
+                        unsubscribe: function(event, callback) {
+                            window.appendTestLog(`Store Subscription Detached: ${event}`, 'info');
+                            if (window.__fluxListeners[event]) {
+                                window.__fluxListeners[event] = window.__fluxListeners[event].filter(cb => cb !== callback);
+                            }
+                        }
+                    }
+                }
+            },
+            apiModule: {
+                exports: {
+                    Bo: {
+                        get: async function(request) {
+                            window.appendTestLog(`GET Request -> ${request.url}`, 'api');
+                            if (request.url.includes("application_ids=")) {
+                                return {
+                                    ok: true,
+                                    status: 200,
+                                    body: [{
+                                        id: "125324707173834782",
+                                        name: "Where Winds Meet",
+                                        executables: [{ os: "win32", name: "wwm.exe" }]
+                                    }]
+                                };
+                            }
+                            return { ok: true, status: 200, body: [] };
+                        },
+                        post: async function(request) {
+                            window.appendTestLog(`POST Request -> ${request.url}`, 'api');
+                            
+                            if (request.url.includes("/enroll")) {
+                                mockQuestState.userStatus.enrolledAt = new Date().toISOString();
+                                window.appendTestLog("Enrollment accepted by mock server.", 'success');
+                                return { ok: true, status: 200, body: {} };
+                            }
+                            
+                            return { ok: true, status: 200, body: {} };
+                        }
+                    }
+                }
+            }
+        };
+
+        // Expose mock modules into window storage using the structure parsed by webpack Chunk push arrays
+        window.webpackChunkdiscord_app = {
+            push: function(chunkArray) {
+                window.appendTestLog("Script pushed validation token into global Webpack chunk array.", 'info');
+                return {
+                    c: mockModules
+                };
+            },
+            pop: function() {
+                return null;
+            }
+        };
+
+        // Automated heart-beat pulse generator simulating client network confirmation updates
+        setInterval(() => {
+            if (window.__fluxListeners && window.__fluxListeners["QUESTS_SEND_HEARTBEAT_SUCCESS"] && window.__fluxListeners["QUESTS_SEND_HEARTBEAT_SUCCESS"].length > 0) {
+                if (mockQuestState.userStatus.enrolledAt && mockQuestState.userStatus.progress.PLAY_ON_DESKTOP.value < 120) {
+                    
+                    // Increment state progress counter inside local memory pool
+                    mockQuestState.userStatus.progress.PLAY_ON_DESKTOP.value += 5;
+                    if (mockQuestState.userStatus.progress.PLAY_ON_DESKTOP.value >= 120) {
+                        mockQuestState.userStatus.completedAt = new Date().toISOString();
+                        window.appendTestLog("Quest completion status triggered.", 'success');
+                    }
+
+                    // Direct pipeline pulse execution to user UI elements
+                    window.__fluxListeners["QUESTS_SEND_HEARTBEAT_SUCCESS"].forEach(callback => {
+                        try {
+                            callback({
+                                userStatus: {
+                                    completedAt: mockQuestState.userStatus.completedAt,
+                                    enrolledAt: mockQuestState.userStatus.enrolledAt,
+                                    progress: {
+                                        "PLAY_ON_DESKTOP": {
+                                            value: mockQuestState.userStatus.progress.PLAY_ON_DESKTOP.value
+                                        }
+                                    }
+                                }
+                            });
+                        } catch (err) {}
+                    });
+                }
+            }
+        }, 3000);
+
+    })();
+</script>
+</body>
+</html>
